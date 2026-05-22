@@ -1,0 +1,3 @@
+## 2024-05-24 - Optimize HomingProjectile
+**Learning:** Calling `get_tree().get_nodes_in_group()` and calculating `distance_to` for every enemy every frame in `_physics_process` is a major bottleneck due to array allocation and square root calculations.
+**Action:** Use a short timer (e.g., 0.2s) to cache the nearest enemy target instead of querying every frame, and use `distance_squared_to()` to avoid expensive square root calculations. Use `_target != null and not is_instance_valid(_target)` to check if a previously valid target was destroyed.
