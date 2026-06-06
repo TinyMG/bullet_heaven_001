@@ -44,14 +44,15 @@ func _physics_process(delta: float) -> void:
 		_release()
 
 func _find_nearest_enemy() -> Node2D:
+	# Optimize: avoid calculating square root every frame for all enemies
 	var enemies = get_tree().get_nodes_in_group("Enemy")
 	var closest: Node2D = null
-	var closest_dist: float = 400.0
+	var closest_dist_sq: float = 160000.0  # 400.0 squared
 	for enemy in enemies:
-		var dist = global_position.distance_to(enemy.global_position)
-		if dist < closest_dist:
+		var dist_sq = global_position.distance_squared_to(enemy.global_position)
+		if dist_sq < closest_dist_sq:
 			closest = enemy
-			closest_dist = dist
+			closest_dist_sq = dist_sq
 	return closest
 
 func _on_body_entered(body: Node2D) -> void:
