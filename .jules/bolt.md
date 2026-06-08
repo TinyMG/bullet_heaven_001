@@ -1,0 +1,3 @@
+## 2024-05-15 - Optimize distance calculations
+**Learning:** In Godot projects, distance calculations using `distance_to()` and vector magnitude checks using `length()` compute expensive square roots. When only comparing relative distances or thresholds, using squared distances via `distance_squared_to()` and `length_squared()` is much faster, particularly in inner loops like `_physics_process` or nearest-neighbor queries.
+**Action:** Replace `distance_to()` and `length()` with `distance_squared_to()` and `length_squared()` in hot paths. Ensure thresholds are also squared for correct comparison.
