@@ -1,0 +1,3 @@
+## 2024-05-18 - [Target Caching in Projectiles]
+**Learning:** Querying `get_tree().get_nodes_in_group()` every frame in `_physics_process` causes massive array allocation bottlenecks. Calling `distance_to` is also less efficient than `distance_squared_to`.
+**Action:** Cache targets using `_target != null and not is_instance_valid(_target)` to check validity, and avoid querying tree arrays on every frame. Use `distance_squared_to` with squared constants.
