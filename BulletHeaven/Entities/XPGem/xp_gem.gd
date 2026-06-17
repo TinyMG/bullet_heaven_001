@@ -32,8 +32,8 @@ func _physics_process(delta: float) -> void:
 		var dir = (target.global_position - global_position).normalized()
 		position += dir * magnet_speed * delta
 
-		# If close enough, collect
-		if global_position.distance_to(target.global_position) < 10.0:
+		# If close enough, collect (using squared distance 10.0 * 10.0 to avoid sqrt)
+		if global_position.distance_squared_to(target.global_position) < 100.0:
 			_collect()
 
 func _on_area_entered(area: Area2D) -> void:
