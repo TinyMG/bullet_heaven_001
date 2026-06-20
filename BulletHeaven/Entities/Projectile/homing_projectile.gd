@@ -10,6 +10,8 @@ var pierce_count: int = 0
 var turn_speed: float = 3.0
 var _lifetime_timer: float = 0.0
 var _ready_done: bool = false
+var _target_enemy: Node2D = null
+var _target_check_timer: float = 0.0
 
 func _ready() -> void:
 	if not _ready_done:
@@ -24,12 +26,23 @@ func activate() -> void:
 	visible = true
 	set_physics_process(true)
 	_lifetime_timer = lifetime
+	_target_enemy = null
+	_target_check_timer = 0.0
 	set_deferred("monitoring", true)
 	set_deferred("monitorable", true)
 
 func _physics_process(delta: float) -> void:
 	# Home toward nearest enemy
-	var nearest = _find_nearest_enemy()
+	_target_check_timer -= delta
+	if _target_enemy != null and not is_instance_valid(_target_enemy):
+		_target_enemy = null
+		_target_check_timer = 0.0
+
+	if _target_check_timer <= 0.0:
+		_target_enemy = _find_nearest_enemy()
+		_target_check_timer = 0.2
+
+	var nearest = _target_enemy
 	if nearest:
 		var desired_dir = (nearest.global_position - global_position).normalized()
 		var angle_diff = direction.angle_to(desired_dir)
@@ -44,14 +57,15 @@ func _physics_process(delta: float) -> void:
 		_release()
 
 func _find_nearest_enemy() -> Node2D:
+	# Performance: Use distance_squared_to to avoid sqrt, caching done in _physics_process
 	var enemies = get_tree().get_nodes_in_group("Enemy")
 	var closest: Node2D = null
-	var closest_dist: float = 400.0
+	var closest_dist_sq: float = 160000.0
 	for enemy in enemies:
-		var dist = global_position.distance_to(enemy.global_position)
-		if dist < closest_dist:
+		var dist_sq = global_position.distance_squared_to(enemy.global_position)
+		if dist_sq < closest_dist_sq:
 			closest = enemy
-			closest_dist = dist
+			closest_dist_sq = dist_sq
 	return closest
 
 func _on_body_entered(body: Node2D) -> void:
