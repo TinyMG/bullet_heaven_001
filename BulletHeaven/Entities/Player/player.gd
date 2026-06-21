@@ -22,6 +22,9 @@ var max_hp: float = 100.0
 var current_hp: float = 100.0
 var base_magnet_radius: float = 120.0
 
+var _target: Node2D = null
+var _target_update_timer: float = 0.0
+
 var anim_timer: float = 0.0
 var anim_delay: float = 0.1
 var anim_current: int = 0
@@ -80,6 +83,7 @@ func _ready() -> void:
 	current_hp = max_hp
 
 func _physics_process(delta: float) -> void:
+	_target_update_timer -= delta
 	var input_vector = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var speed = PlayerStats.final_speed
 	
@@ -105,7 +109,7 @@ func _physics_process(delta: float) -> void:
 	if velocity.x != 0:
 		sprite.flip_h = velocity.x < 0
 	elif current_anim_state == AnimState.SHOOT:
-		var nearest = _find_nearest_enemy()
+		var nearest = _get_target_cached()
 		if nearest and nearest.global_position.x < global_position.x:
 			sprite.flip_h = true
 		elif nearest:
@@ -172,20 +176,26 @@ func _get_anim_row(state: AnimState) -> int:
 	return 0
 
 func _on_fire_timer_timeout() -> void:
-	var nearest = _find_nearest_enemy()
+	var nearest = _get_target_cached()
 	if nearest == null:
 		return
 	_fire_at(nearest)
 
+func _get_target_cached() -> Node2D:
+	if _target_update_timer <= 0.0 or (_target != null and not is_instance_valid(_target)):
+		_target = _find_nearest_enemy()
+		_target_update_timer = 0.2
+	return _target
+
 func _find_nearest_enemy() -> Node2D:
 	var enemies = get_tree().get_nodes_in_group("Enemy")
 	var closest: Node2D = null
-	var closest_dist: float = 500.0  # Max targeting range
+	var closest_dist_sq: float = 250000.0  # Max targeting range squared (500^2)
 	for enemy in enemies:
-		var dist = global_position.distance_to(enemy.global_position)
-		if dist < closest_dist:
+		var dist_sq = global_position.distance_squared_to(enemy.global_position)
+		if dist_sq < closest_dist_sq:
 			closest = enemy
-			closest_dist = dist
+			closest_dist_sq = dist_sq
 	return closest
 
 func _get_weapon_type() -> String:
