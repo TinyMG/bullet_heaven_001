@@ -1,0 +1,4 @@
+## 2026-06-25 - Prevent Crashes from Malformed JSON
+**Vulnerability:** Type checking was missing when parsing user-modifiable files (settings.json, save_data.json) using `JSON.new().parse()`. An attacker/user could tamper with these files, setting the root structure to an Array or primitive type, causing a hard crash when GDScript subsequently attempted to cast `json.data` to a Dictionary or call Dictionary methods.
+**Learning:** In Godot 4, `JSON.parse()` validates JSON syntax but does not enforce a specific data structure. The resulting `json.data` can be any valid JSON type, so its type must be strictly checked before assignment.
+**Prevention:** Always verify the type of `json.data` (e.g., `typeof(json.data) == TYPE_DICTIONARY`) before assigning it to typed variables or accessing specific properties to prevent local DoS/crashes.
