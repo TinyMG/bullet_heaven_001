@@ -61,16 +61,23 @@ func _ready() -> void:
 	# Spawn first wave instantly
 	_on_spawn_timer_timeout()
 
-func _process(_delta: float) -> void:
+var _enemy_check_timer: float = 0.0
+
+func _process(delta: float) -> void:
 	# In finite mode, check if all waves are spawned and all enemies are dead
 	if waves_done:
 		return
 	if max_waves > 0 and current_wave >= max_waves:
-		var enemies = get_tree().get_nodes_in_group("Enemy")
-		if enemies.is_empty():
-			waves_done = true
-			_show_wave_cleared_text()
-			GameManager.waves_completed.emit()
+		# Performance optimization: Querying groups every frame is expensive (allocates array).
+		# We poll twice per second instead.
+		_enemy_check_timer -= delta
+		if _enemy_check_timer <= 0.0:
+			_enemy_check_timer = 0.5
+			var enemies = get_tree().get_nodes_in_group("Enemy")
+			if enemies.is_empty():
+				waves_done = true
+				_show_wave_cleared_text()
+				GameManager.waves_completed.emit()
 
 func _on_spawn_timer_timeout() -> void:
 	if GameManager.is_game_over or waves_done:
