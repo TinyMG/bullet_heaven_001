@@ -27,6 +27,8 @@ var anim_delay: float = 0.1
 var anim_current: int = 0
 
 var shoot_anim_timer: float = 0.0
+var _cached_nearest_enemy: Node2D = null
+var _target_update_timer: float = 0.0
 
 enum AnimState {
 	IDLE, RUN, SHOOT, BOOST
@@ -90,6 +92,12 @@ func _physics_process(delta: float) -> void:
 	velocity = input_vector * speed * speed_modifier
 	move_and_slide()
 	
+	# Update target cache
+	_target_update_timer -= delta
+	if _target_update_timer <= 0.0:
+		_cached_nearest_enemy = _find_nearest_enemy()
+		_target_update_timer = 0.2
+
 	# Determine state — BOOST takes priority over SHOOT so auto-fire doesn't flicker
 	shoot_anim_timer -= delta
 	if is_boosting and velocity.length() > 0.0:
@@ -105,10 +113,10 @@ func _physics_process(delta: float) -> void:
 	if velocity.x != 0:
 		sprite.flip_h = velocity.x < 0
 	elif current_anim_state == AnimState.SHOOT:
-		var nearest = _find_nearest_enemy()
-		if nearest and nearest.global_position.x < global_position.x:
+		var nearest = _cached_nearest_enemy
+		if nearest and is_instance_valid(nearest) and nearest.global_position.x < global_position.x:
 			sprite.flip_h = true
-		elif nearest:
+		elif nearest and is_instance_valid(nearest):
 			sprite.flip_h = false
 
 	# Get row, frame count, and speed for current state
@@ -172,8 +180,8 @@ func _get_anim_row(state: AnimState) -> int:
 	return 0
 
 func _on_fire_timer_timeout() -> void:
-	var nearest = _find_nearest_enemy()
-	if nearest == null:
+	var nearest = _cached_nearest_enemy
+	if nearest == null or not is_instance_valid(nearest):
 		return
 	_fire_at(nearest)
 
