@@ -234,6 +234,11 @@ func load_game() -> void:
 		push_error("ProgressManager: Failed to parse save file.")
 		return
 
+	# SECURITY: Prevent runtime crashes from tampered user files by strictly type-checking parsed JSON data
+	if typeof(json.data) != TYPE_DICTIONARY:
+		push_error("ProgressManager: Save file format is invalid (not a Dictionary).")
+		return
+
 	var data: Dictionary = json.data
 	if data.has("completed_nodes"):
 		completed_nodes = Array(data["completed_nodes"])
